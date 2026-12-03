@@ -2,7 +2,7 @@
 Offline training and evaluation script for AI-IDPS.
 Performs stratified 80/20 split on data/KDDTrain.txt, trains Decision Tree,
 Random Forest (balanced), and XGBoost, saves Random Forest to models/model.pkl,
-metrics to models/metrics.json, and PNG charts to static/charts/.
+metrics to models/metrics.json, and pastel-themed PNG charts to static/charts/.
 """
 
 import json
@@ -52,52 +52,59 @@ def compute_false_positive_rate(y_true, y_pred, normal_index):
 
 
 def save_charts(class_counts, model_results, cm, class_names, rf_model, feature_names):
-    """Generate and save the four evaluation charts as PNG images."""
+    """Generate and save the four evaluation charts in a soft pastel theme."""
     os.makedirs(CHARTS_DIR, exist_ok=True)
-    plt.style.use("dark_background")
+    plt.style.use("default")
+    fig_bg = "#fafbff"
+    ax_bg = "#ffffff"
+    text_color = "#1e293b"
 
     # 1. Class distribution chart
-    fig, ax = plt.subplots(figsize=(8, 4.8))
+    fig, ax = plt.subplots(figsize=(8, 4.8), facecolor=fig_bg)
+    ax.set_facecolor(ax_bg)
     labels = [c for c in CLASS_ORDER if c in class_counts]
     counts = [class_counts[c] for c in labels]
-    colors = ["#22c55e", "#ef4444", "#f59e0b", "#38bdf8", "#a855f7"]
-    bars = ax.bar(labels, counts, color=colors[:len(labels)], edgecolor="#1e293b")
-    ax.set_title("NSL-KDD Training Class Distribution", fontsize=13, fontweight="bold", pad=12)
-    ax.set_ylabel("Number of Records")
-    ax.grid(axis="y", alpha=0.2)
+    colors = ["#86efac", "#fda4af", "#fcd34d", "#93c5fd", "#d8b4fe"]
+    bars = ax.bar(labels, counts, color=colors[:len(labels)], edgecolor="#cbd5e1")
+    ax.set_title("NSL-KDD Training Class Distribution", fontsize=13, fontweight="bold", color=text_color, pad=12)
+    ax.set_ylabel("Number of Records", color=text_color)
+    ax.tick_params(colors=text_color)
+    ax.grid(axis="y", alpha=0.35, color="#cbd5e1")
     for bar, count in zip(bars, counts):
         ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
-                f"{count:,}", ha="center", va="bottom", fontsize=9)
+                f"{count:,}", ha="center", va="bottom", fontsize=9, color=text_color)
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "class_distribution.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "class_distribution.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 2. Model comparison chart (Accuracy & F1-score)
-    fig, ax = plt.subplots(figsize=(8, 4.8))
+    fig, ax = plt.subplots(figsize=(8, 4.8), facecolor=fig_bg)
+    ax.set_facecolor(ax_bg)
     names = [m["algorithm"] for m in model_results]
     accs = [m["accuracy"] * 100 for m in model_results]
     f1s = [m["f1_score"] * 100 for m in model_results]
     x = np.arange(len(names))
     width = 0.34
-    b1 = ax.bar(x - width / 2, accs, width, label="Accuracy (%)", color="#38bdf8")
-    b2 = ax.bar(x + width / 2, f1s, width, label="Weighted F1 (%)", color="#22c55e")
-    ax.set_title("Model Comparison (Accuracy vs Weighted F1-Score)", fontsize=13, fontweight="bold", pad=12)
+    b1 = ax.bar(x - width / 2, accs, width, label="Accuracy (%)", color="#93c5fd", edgecolor="#60a5fa")
+    b2 = ax.bar(x + width / 2, f1s, width, label="Weighted F1 (%)", color="#86efac", edgecolor="#4ade80")
+    ax.set_title("Model Comparison (Accuracy vs Weighted F1-Score)", fontsize=13, fontweight="bold", color=text_color, pad=12)
     ax.set_xticks(x)
-    ax.set_xticklabels(names)
+    ax.set_xticklabels(names, color=text_color)
     ax.set_ylim(min(90.0, min(accs + f1s) - 1.5), 100.5)
-    ax.set_ylabel("Score (%)")
-    ax.legend()
-    ax.grid(axis="y", alpha=0.2)
+    ax.set_ylabel("Score (%)", color=text_color)
+    ax.tick_params(colors=text_color)
+    ax.legend(facecolor="#ffffff", edgecolor="#cbd5e1")
+    ax.grid(axis="y", alpha=0.35, color="#cbd5e1")
     for bar in list(b1) + list(b2):
         ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.05,
-                f"{bar.get_height():.2f}%", ha="center", va="bottom", fontsize=8.5)
+                f"{bar.get_height():.2f}%", ha="center", va="bottom", fontsize=8.5, color=text_color)
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "model_comparison.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "model_comparison.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 3. Random Forest Confusion Matrix
-    fig, ax = plt.subplots(figsize=(7.2, 5.8))
-    im = ax.imshow(cm, interpolation="nearest", cmap="Blues")
+    fig, ax = plt.subplots(figsize=(7.2, 5.8), facecolor=fig_bg)
+    im = ax.imshow(cm, interpolation="nearest", cmap="PuBu")
     ax.figure.colorbar(im, ax=ax)
     ax.set(
         xticks=np.arange(len(class_names)),
@@ -108,17 +115,21 @@ def save_charts(class_counts, model_results, cm, class_names, rf_model, feature_
         ylabel="Actual Class",
         xlabel="Predicted Class",
     )
+    ax.title.set_color(text_color)
+    ax.xaxis.label.set_color(text_color)
+    ax.yaxis.label.set_color(text_color)
+    ax.tick_params(colors=text_color)
     thresh = cm.max() / 2.0
     for i in range(cm.shape[0]):
         for j in range(cm.shape[1]):
             ax.text(
                 j, i, format(cm[i, j], "d"),
                 ha="center", va="center",
-                color="white" if cm[i, j] > thresh else "#0f172a",
+                color="white" if cm[i, j] > thresh else "#1e293b",
                 fontsize=9.5, fontweight="bold"
             )
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "confusion_matrix.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "confusion_matrix.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 4. Top 10 Feature Importances (Random Forest)
@@ -127,16 +138,18 @@ def save_charts(class_counts, model_results, cm, class_names, rf_model, feature_
     top_names = [feature_names[i] for i in top_indices]
     top_vals = [importances[i] for i in top_indices]
 
-    fig, ax = plt.subplots(figsize=(8.5, 5.0))
-    bars = ax.barh(top_names, top_vals, color="#38bdf8", edgecolor="#1e293b")
-    ax.set_title("Top 10 Important Features (Random Forest)", fontsize=13, fontweight="bold", pad=12)
-    ax.set_xlabel("Importance Score")
-    ax.grid(axis="x", alpha=0.2)
+    fig, ax = plt.subplots(figsize=(8.5, 5.0), facecolor=fig_bg)
+    ax.set_facecolor(ax_bg)
+    bars = ax.barh(top_names, top_vals, color="#a5b4fc", edgecolor="#818cf8")
+    ax.set_title("Top 10 Important Features (Random Forest)", fontsize=13, fontweight="bold", color=text_color, pad=12)
+    ax.set_xlabel("Importance Score", color=text_color)
+    ax.tick_params(colors=text_color)
+    ax.grid(axis="x", alpha=0.35, color="#cbd5e1")
     for bar, val in zip(bars, top_vals):
         ax.text(val + 0.002, bar.get_y() + bar.get_height() / 2,
-                f"{val:.4f}", va="center", fontsize=8.5)
+                f"{val:.4f}", va="center", fontsize=8.5, color=text_color)
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "feature_importance.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "feature_importance.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
 
@@ -147,7 +160,6 @@ def train_and_evaluate():
 
     class_counts = df["label"].value_counts().to_dict()
 
-    # Stratified 80/20 split before fitting scaler/encoders
     df_train, df_test = train_test_split(
         df, test_size=0.2, stratify=df["label"], random_state=42
     )
@@ -203,7 +215,6 @@ def train_and_evaluate():
             "false_positive_rate": round(float(fpr), 6),
         })
 
-    # Deploy Random Forest as the selected detection engine
     rf_model, rf_pred = trained_models["Random Forest"]
     print("\nClassification Report (Random Forest):")
     print(classification_report(y_test, rf_pred, target_names=class_names, zero_division=0))
@@ -224,7 +235,6 @@ def train_and_evaluate():
             "support": int(report_dict[cls]["support"]),
         }
 
-    # Top 10 features from Random Forest
     feature_names = prep["columns"]
     importances = rf_model.feature_importances_
     top_indices = np.argsort(importances)[::-1][:10]
@@ -233,7 +243,6 @@ def train_and_evaluate():
         for i in top_indices
     ]
 
-    # Save Random Forest bundle
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
     joblib.dump(
         {"model": rf_model, "labels": class_names, "feature_names": feature_names},
@@ -241,7 +250,6 @@ def train_and_evaluate():
     )
     print(f"\nSaved Random Forest model to {MODEL_PATH}")
 
-    # Save metrics JSON
     trained_on = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     metrics_payload = {
         "selected_model": "Random Forest",
@@ -260,9 +268,8 @@ def train_and_evaluate():
         json.dump(metrics_payload, f, indent=2)
     print(f"Saved metrics to {METRICS_PATH}")
 
-    # Save PNG charts
     save_charts(class_counts, model_results, cm, class_names, rf_model, feature_names)
-    print(f"Saved PNG charts to {CHARTS_DIR}")
+    print(f"Saved pastel PNG charts to {CHARTS_DIR}")
 
 
 if __name__ == "__main__":
