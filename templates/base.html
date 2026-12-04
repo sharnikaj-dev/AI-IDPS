@@ -4,8 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}AI-IDPS{% endblock %} | AI-Driven Intrusion Detection & Prevention</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=static_v('css/style.css')) }}" />
+  <script src="{{ url_for('static', filename='js/chart.umd.min.js', v=static_v('js/chart.umd.min.js')) }}"></script>
+  <script>
+    if (typeof Chart === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"><\/script>');
+    }
+  </script>
 </head>
 <body data-page="{{ active_page or '' }}">
   <div class="app-shell">
@@ -49,7 +55,10 @@
             <span class="badge badge-info">{{ session.get('role', 'analyst')|upper }}</span>
           </div>
         </div>
-        <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm btn-block">Logout</a>
+        <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-outline btn-sm btn-block">Logout</button>
+        </form>
       </div>
     </aside>
 
@@ -58,6 +67,7 @@
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle Menu">&#9776;</button>
         <h1 class="page-heading">{% block heading %}Dashboard{% endblock %}</h1>
         <div class="topbar-right">
+          <span class="simulation-tag" title="Dataset replay only: no live capture or OS firewall changes">SIMULATION</span>
           <span id="globalMonitorStatus" class="status-pill status-stopped">Stopped</span>
         </div>
       </header>
@@ -68,7 +78,7 @@
     </div>
   </div>
 
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js', v=static_v('js/main.js')) }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

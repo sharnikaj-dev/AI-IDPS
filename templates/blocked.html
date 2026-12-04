@@ -6,11 +6,13 @@
 <div class="card">
   <div class="card-header">
     <div>
-      <h2>Firewall Block List</h2>
-      <p class="muted-text">IP addresses automatically blocked by high-confidence detections can be unblocked or re-blocked here.</p>
+      <h2>Simulated Block List</h2>
+      <p class="muted-text">IP addresses flagged by high-confidence detections can be unblocked or re-blocked here. These records do not change any real firewall.</p>
     </div>
     <button type="button" id="refreshBlockedBtn" class="btn btn-outline btn-sm">Refresh</button>
   </div>
+
+  <div id="blockedFeedback" class="alert-banner hidden" role="alert"></div>
 
   <div class="table-wrap">
     <table>

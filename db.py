@@ -1,5 +1,12 @@
 """
 SQLite database connection, schema initialization, and metrics synchronization.
+
+Configuration is read from environment variables so the same code works for
+local demonstration, tests and a future WSGI deployment:
+
+    AI_IDPS_DB            path to the SQLite database file
+    AI_IDPS_SCHEMA        path to the SQL schema file
+    AI_IDPS_METRICS       path to models/metrics.json
 """
 
 import json
@@ -7,9 +14,11 @@ import os
 import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_FILE = os.path.join(BASE_DIR, "idps.db")
-SCHEMA_FILE = os.path.join(BASE_DIR, "schema.sql")
-METRICS_FILE = os.path.join(BASE_DIR, "models", "metrics.json")
+
+DB_FILE = os.environ.get("AI_IDPS_DB") or os.path.join(BASE_DIR, "idps.db")
+SCHEMA_FILE = os.environ.get("AI_IDPS_SCHEMA") or os.path.join(BASE_DIR, "schema.sql")
+LEGACY_SCHEMA_FILE = os.path.join(BASE_DIR, "schmea.sql")
+METRICS_FILE = os.environ.get("AI_IDPS_METRICS") or os.path.join(BASE_DIR, "models", "metrics.json")
 
 FALLBACK_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -62,49 +71,91 @@ CREATE TABLE IF NOT EXISTS model_info (
 );
 """
 
+REQUIRED_TABLES = (
+    "users",
+    "traffic_logs",
+    "blocked_ips",
+    "alerts",
+    "model_info",
+)
+
 
 def get_connection():
-    """Return a configured SQLite connection."""
-    conn = sqlite3.connect(DB_FILE)
+    """Return a configured SQLite connection with foreign keys enabled."""
+    parent = os.path.dirname(os.path.abspath(DB_FILE))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    conn = sqlite3.connect(DB_FILE, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
+def _read_schema():
+    """Prefer schema.sql; fall back to the legacy spelling, then embedded SQL."""
+    for path in (SCHEMA_FILE, LEGACY_SCHEMA_FILE):
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as handle:
+                return handle.read(), path
+    return FALLBACK_SCHEMA, "embedded fallback"
+
+
 def init_db():
-    """Create tables from schema.sql and load models/metrics.json into model_info."""
+    """
+    Create tables from the canonical schema and synchronize model metrics.
+
+    Safe to call repeatedly: every statement uses IF NOT EXISTS and metric rows
+    are only replaced when the trained_on timestamp changes.
+    """
+    schema_sql, source = _read_schema()
     conn = get_connection()
     try:
-        if os.path.exists(SCHEMA_FILE):
-            with open(SCHEMA_FILE, "r", encoding="utf-8") as f:
-                schema_sql = f.read()
-        else:
-            schema_sql = FALLBACK_SCHEMA
         conn.executescript(schema_sql)
         conn.commit()
         sync_model_info(conn)
+        return source
+    finally:
+        conn.close()
+
+
+def is_db_ready():
+    """Return True when all required tables exist."""
+    if not os.path.exists(DB_FILE):
+        return False
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+        existing = {row["name"] for row in rows}
+        return all(table in existing for table in REQUIRED_TABLES)
     finally:
         conn.close()
 
 
 def sync_model_info(conn=None, user_id=None):
-    """Load models/metrics.json into the model_info table if available."""
+    """Load models/metrics.json into model_info without duplicating old rows."""
     if not os.path.exists(METRICS_FILE):
-        return
+        return 0
 
-    with open(METRICS_FILE, "r", encoding="utf-8") as f:
-        metrics = json.load(f)
+    try:
+        with open(METRICS_FILE, "r", encoding="utf-8") as handle:
+            metrics = json.load(handle)
+    except (OSError, ValueError):
+        return 0
 
-    models = metrics.get("models", [])
+    models = metrics.get("models") or []
     trained_on = metrics.get("trained_on")
-    if not models:
-        return
+    if not models or not trained_on:
+        return 0
 
     own_conn = False
     if conn is None:
         conn = get_connection()
         own_conn = True
 
+    inserted = 0
     try:
         if user_id is None:
             user_row = conn.execute(
@@ -114,26 +165,29 @@ def sync_model_info(conn=None, user_id=None):
 
         existing = conn.execute(
             "SELECT COUNT(*) AS cnt FROM model_info WHERE trained_on = ?",
-            (trained_on,)
+            (trained_on,),
         ).fetchone()["cnt"]
+        if existing:
+            return 0
 
-        if existing == 0:
-            conn.execute("DELETE FROM model_info")
-            for m in models:
-                conn.execute(
-                    """
-                    INSERT INTO model_info (user_id, algorithm, accuracy, f1_score, trained_on)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (
-                        user_id,
-                        m["algorithm"],
-                        float(m["accuracy"]),
-                        float(m["f1_score"]),
-                        trained_on,
-                    ),
-                )
-            conn.commit()
+        conn.execute("DELETE FROM model_info")
+        for model in models:
+            conn.execute(
+                """
+                INSERT INTO model_info (user_id, algorithm, accuracy, f1_score, trained_on)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    str(model.get("algorithm", "Unknown")),
+                    float(model.get("accuracy", 0.0)),
+                    float(model.get("f1_score", 0.0)),
+                    trained_on,
+                ),
+            )
+            inserted += 1
+        conn.commit()
+        return inserted
     finally:
         if own_conn:
             conn.close()

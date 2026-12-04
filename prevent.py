@@ -1,50 +1,131 @@
 """
-Intelligent Prevention Engine.
+Intelligent Prevention Engine (SIMULATED POLICY ONLY).
+
 Selects a proportionate response based on predicted class and confidence:
-- Normal: Logged only (no alert)
-- Attack with confidence >= block_threshold (default 0.90): Blocked / HIGH
-- Attack with confidence >= limit_threshold (default 0.60): Rate-limited / MEDIUM
-- Attack with confidence < limit_threshold: Logged / LOW
+
+* Normal                       -> Logged (no alert)
+* Attack, confidence >= block  -> Blocked   / HIGH
+* Attack, confidence >= limit  -> Rate-limited / MEDIUM
+* Attack, confidence <  limit  -> Logged    / LOW
+
+"Blocked" and "Rate-limited" are database decisions in this dataset replay
+application. They do not modify an operating-system firewall or network device.
+
+Thresholds may be configured with environment variables:
+
+    AI_IDPS_BLOCK_THRESHOLD   default 0.90
+    AI_IDPS_LIMIT_THRESHOLD   default 0.60
 """
 
+import math
+import os
 from datetime import datetime
 
 DEFAULT_BLOCK_THRESHOLD = 0.90
 DEFAULT_LIMIT_THRESHOLD = 0.60
 
+
+def _env_threshold(name, default):
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return value if math.isfinite(value) and 0.0 <= value <= 1.0 else default
+
+
+def _validated_threshold(value, name):
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a number between 0 and 1") from exc
+    if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+        raise ValueError(f"{name} must be between 0 and 1")
+    return number
+
+
+def _validated_confidence(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("confidence must be a number between 0 and 1") from exc
+    if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+        raise ValueError("confidence must be between 0 and 1")
+    return number
+
+
+_DEFAULT_BLOCK = _env_threshold("AI_IDPS_BLOCK_THRESHOLD", DEFAULT_BLOCK_THRESHOLD)
+_DEFAULT_LIMIT = _env_threshold("AI_IDPS_LIMIT_THRESHOLD", DEFAULT_LIMIT_THRESHOLD)
+if _DEFAULT_LIMIT > _DEFAULT_BLOCK:
+    _DEFAULT_LIMIT = min(_DEFAULT_LIMIT, _DEFAULT_BLOCK)
+
 _settings = {
-    "block_threshold": DEFAULT_BLOCK_THRESHOLD,
-    "limit_threshold": DEFAULT_LIMIT_THRESHOLD,
+    "block_threshold": _DEFAULT_BLOCK,
+    "limit_threshold": _DEFAULT_LIMIT,
 }
 
 
 def get_thresholds():
-    """Return current prevention thresholds."""
+    """Return a copy of the current prevention thresholds."""
     return dict(_settings)
 
 
 def set_thresholds(block_threshold=None, limit_threshold=None):
-    """Adjust prevention thresholds safely."""
-    b = _settings["block_threshold"] if block_threshold is None else float(block_threshold)
-    l = _settings["limit_threshold"] if limit_threshold is None else float(limit_threshold)
-    b = max(0.0, min(1.0, b))
-    l = max(0.0, min(b, l))
-    _settings["block_threshold"] = b
-    _settings["limit_threshold"] = l
+    """
+    Validate and apply new thresholds.
+
+    Raises ValueError for non-numeric values, values outside [0, 1], or a
+    rate-limit threshold greater than the block threshold.
+    """
+    block = (
+        _settings["block_threshold"]
+        if block_threshold is None
+        else _validated_threshold(block_threshold, "block_threshold")
+    )
+    limit = (
+        _settings["limit_threshold"]
+        if limit_threshold is None
+        else _validated_threshold(limit_threshold, "limit_threshold")
+    )
+    block = _validated_threshold(block, "block_threshold")
+    limit = _validated_threshold(limit, "limit_threshold")
+    if limit > block:
+        raise ValueError("limit_threshold cannot be greater than block_threshold")
+
+    _settings["block_threshold"] = block
+    _settings["limit_threshold"] = limit
     return dict(_settings)
 
 
 def decide(label, confidence, block_threshold=None, limit_threshold=None):
-    """Determine (action, severity) for a prediction."""
-    if label == "Normal":
+    """Determine (action, severity) for one prediction."""
+    confidence = _validated_confidence(confidence)
+
+    if str(label) == "Normal":
         return "Logged", "LOW"
 
-    b_thresh = _settings["block_threshold"] if block_threshold is None else float(block_threshold)
-    l_thresh = _settings["limit_threshold"] if limit_threshold is None else float(limit_threshold)
+    if block_threshold is None and limit_threshold is None:
+        block = _settings["block_threshold"]
+        limit = _settings["limit_threshold"]
+    else:
+        block = (
+            _settings["block_threshold"]
+            if block_threshold is None
+            else _validated_threshold(block_threshold, "block_threshold")
+        )
+        limit = (
+            _settings["limit_threshold"]
+            if limit_threshold is None
+            else _validated_threshold(limit_threshold, "limit_threshold")
+        )
+        if limit > block:
+            raise ValueError("limit_threshold cannot be greater than block_threshold")
 
-    if confidence >= b_thresh:
+    if confidence >= block:
         return "Blocked", "HIGH"
-    if confidence >= l_thresh:
+    if confidence >= limit:
         return "Rate-limited", "MEDIUM"
     return "Logged", "LOW"
 
@@ -59,12 +140,16 @@ def apply_action(
     limit_threshold=None,
     timestamp=None,
 ):
-    """Apply prevention policy, update blocked_ips and alerts tables, return (action, severity)."""
+    """
+    Apply the prevention policy, record alerts/blocked IPs, and return
+    (action, severity). Caller is responsible for committing the transaction.
+    """
     action, severity = decide(label, confidence, block_threshold, limit_threshold)
+    confidence = _validated_confidence(confidence)
     now = timestamp or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    block_id = None
 
-    if label != "Normal":
+    block_id = None
+    if str(label) != "Normal":
         if action == "Blocked":
             existing = db.execute(
                 "SELECT block_id FROM blocked_ips WHERE ip_address = ? AND status = 'Blocked'",
@@ -78,16 +163,17 @@ def apply_action(
                     INSERT INTO blocked_ips (ip_address, reason, blocked_at, status)
                     VALUES (?, ?, ?, 'Blocked')
                     """,
-                    (src_ip, label, now),
+                    (src_ip, str(label), now),
                 )
                 block_id = cur.lastrowid
 
         db.execute(
             """
-            INSERT INTO alerts (log_id, block_id, attack_type, confidence, severity, action_taken, alert_time)
+            INSERT INTO alerts
+            (log_id, block_id, attack_type, confidence, severity, action_taken, alert_time)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (log_id, block_id, label, round(float(confidence), 4), severity, action, now),
+            (log_id, block_id, str(label), round(confidence, 4), severity, action, now),
         )
 
     return action, severity

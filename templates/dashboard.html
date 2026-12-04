@@ -3,6 +3,10 @@
 {% block heading %}Security Operations Dashboard{% endblock %}
 
 {% block content %}
+<p class="simulation-note">
+  Dataset-based traffic replay. Prevention decisions are recorded in SQLite and are not applied to a real firewall.
+</p>
+
 <div class="toolbar">
   <div class="btn-row">
     <button type="button" id="dashStartBtn" class="btn btn-primary btn-sm">Start Live Replay</button>
@@ -11,6 +15,9 @@
   </div>
   <span class="muted-text" id="dashProgressInfo">Processed: 0 / 0</span>
 </div>
+
+<div id="dashFeedback" class="alert-banner hidden" role="status" aria-live="polite"></div>
+<div id="dashLoading" class="loading-line hidden"><span class="spinner"></span> Loading dashboard telemetry…</div>
 
 <section class="kpi-grid">
   <div class="kpi-card">

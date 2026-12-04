@@ -100,22 +100,65 @@
     </div>
   </section>
 
+  {% if metrics.get('independent_test') %}
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2>Independent NSL-KDD Test Evaluation</h2>
+        <p class="muted-text">Evaluated on {{ metrics['independent_test']['records']|int }} records from data/KDDTest.txt using preprocessing fitted only on KDDTrain.txt.</p>
+      </div>
+      <span class="badge badge-info">No refit on test data</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Algorithm</th>
+            <th>Accuracy</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>Weighted F1</th>
+            <th>FPR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in metrics['independent_test']['models'] %}
+            <tr>
+              <td><strong>{{ m['algorithm'] }}</strong></td>
+              <td>{{ '%.2f'|format(m['accuracy'] * 100) }}%</td>
+              <td>{{ '%.2f'|format(m['precision'] * 100) }}%</td>
+              <td>{{ '%.2f'|format(m['recall'] * 100) }}%</td>
+              <td>{{ '%.2f'|format(m['f1_score'] * 100) }}%</td>
+              <td>{{ '%.2f'|format(m['false_positive_rate'] * 100) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted-text eval-note">{{ metrics.get('evaluation_notes', '') }}</p>
+  </section>
+  {% endif %}
+
   <section class="grid-2">
     <div class="card">
       <div class="card-header"><h2>Model Comparison Chart</h2></div>
-      <img src="{{ url_for('static', filename='charts/model_comparison.png') }}" alt="Model Comparison Chart" class="chart-img" />
+      <img src="{{ url_for('static', filename='charts/model_comparison.png', v=static_v('charts/model_comparison.png')) }}" alt="Model Comparison Chart" class="chart-img" />
+    </div>
+    <div class="card">
+      <div class="card-header"><h2>Independent Test Comparison Chart</h2></div>
+      <img src="{{ url_for('static', filename='charts/independent_test_comparison.png', v=static_v('charts/independent_test_comparison.png')) }}" alt="Independent Test Comparison Chart" class="chart-img" />
     </div>
     <div class="card">
       <div class="card-header"><h2>Random Forest Confusion Matrix</h2></div>
-      <img src="{{ url_for('static', filename='charts/confusion_matrix.png') }}" alt="Confusion Matrix Chart" class="chart-img" />
+      <img src="{{ url_for('static', filename='charts/confusion_matrix.png', v=static_v('charts/confusion_matrix.png')) }}" alt="Confusion Matrix Chart" class="chart-img" />
     </div>
     <div class="card">
       <div class="card-header"><h2>Top 10 Important Features</h2></div>
-      <img src="{{ url_for('static', filename='charts/feature_importance.png') }}" alt="Top 10 Feature Importance" class="chart-img" />
+      <img src="{{ url_for('static', filename='charts/feature_importance.png', v=static_v('charts/feature_importance.png')) }}" alt="Top 10 Feature Importance" class="chart-img" />
     </div>
     <div class="card">
       <div class="card-header"><h2>Training Class Distribution</h2></div>
-      <img src="{{ url_for('static', filename='charts/class_distribution.png') }}" alt="Class Distribution Chart" class="chart-img" />
+      <img src="{{ url_for('static', filename='charts/class_distribution.png', v=static_v('charts/class_distribution.png')) }}" alt="Class Distribution Chart" class="chart-img" />
     </div>
   </section>
 {% endif %}

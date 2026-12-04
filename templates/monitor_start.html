@@ -3,6 +3,10 @@
 {% block heading %}Traffic Monitoring Configuration{% endblock %}
 
 {% block content %}
+<p class="simulation-note">
+  This console replays NSL-KDD records. Blocking and rate-limiting are policy decisions stored in SQLite; no OS firewall or live traffic is modified.
+</p>
+
 <div class="grid-2">
   <section class="card">
     <div class="card-header">
@@ -64,7 +68,7 @@
     <div class="policy-list">
       <div class="policy-item">
         <span class="badge badge-danger">HIGH &rarr; Blocked</span>
-        <p>Attack predicted with confidence &ge; Block Threshold (default 0.90). Source IP is added to the Blocked IPs table.</p>
+        <p>Attack predicted with confidence &ge; Block Threshold (default 0.90). Source IP is added to the Blocked IPs table as a simulated decision.</p>
       </div>
       <div class="policy-item">
         <span class="badge badge-warning">MEDIUM &rarr; Rate-limited</span>

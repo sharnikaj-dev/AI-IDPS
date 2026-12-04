@@ -53,11 +53,19 @@ for family, attack_names in FAMILIES.items():
 
 CATEGORICAL_COLS = ["protocol_type", "service", "flag"]
 FEATURE_COLS = [col for col in COLUMNS if col not in ("label", "difficulty")]
+CLASS_ORDER = ["Normal", "DoS", "Probe", "R2L", "U2R"]
 
 
 def load_dataset(path):
     """Load an NSL-KDD file, drop difficulty, map labels to 5 classes, and clean."""
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"NSL-KDD dataset not found: {path}")
+
     df = pd.read_csv(path, names=COLUMNS, header=None)
+    if df.shape[1] != len(COLUMNS):
+        raise ValueError(
+            f"Expected {len(COLUMNS)} columns in {path}, found {df.shape[1]}"
+        )
     df = df.drop(columns=["difficulty"])
 
     # Normalize label strings before mapping

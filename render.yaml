@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: ai-idps
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -c "from db import init_db; print(init_db())" && python seed_demo.py && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: AI_IDPS_SECRET_KEY
+        generateValue: true
+      - key: AI_IDPS_COOKIE_SECURE
+        value: "1"

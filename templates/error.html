@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ code }} | AI-IDPS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=static_v('css/style.css')) }}" />
+</head>
+<body class="auth-body">
+  <div class="auth-card error-card">
+    <div class="auth-header">
+      <div class="brand-badge">AI</div>
+      <h1>{{ code }}</h1>
+      <p>{{ message }}</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-block">Return to AI-IDPS</a>
+  </div>
+</body>
+</html>

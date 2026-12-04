@@ -1,6 +1,6 @@
 {
   "selected_model": "Random Forest",
-  "trained_on": "2026-11-23 21:17:36",
+  "trained_on": "2026-11-30 21:08:59",
   "train_records": 100771,
   "test_records": 25193,
   "total_clean_records": 125964,
@@ -11,6 +11,14 @@
     "R2L": 995,
     "U2R": 52
   },
+  "evaluation_notes": "Holdout metrics use a stratified 20% split of KDDTrain.txt. Independent metrics use all of KDDTest.txt with preprocessing fitted only on the KDDTrain.txt training split.",
+  "labels": [
+    "Normal",
+    "DoS",
+    "Probe",
+    "R2L",
+    "U2R"
+  ],
   "models": [
     {
       "algorithm": "Decision Tree",
@@ -38,17 +46,17 @@
     }
   ],
   "random_forest_per_class": {
-    "DoS": {
-      "precision": 0.9997,
-      "recall": 1.0,
-      "f1_score": 0.9998,
-      "support": 9186
-    },
     "Normal": {
       "precision": 0.999,
       "recall": 0.9993,
       "f1_score": 0.9991,
       "support": 13469
+    },
+    "DoS": {
+      "precision": 0.9997,
+      "recall": 1.0,
+      "f1_score": 0.9998,
+      "support": 9186
     },
     "Probe": {
       "precision": 0.9983,
@@ -69,45 +77,38 @@
       "support": 10
     }
   },
-  "labels": [
-    "DoS",
-    "Normal",
-    "Probe",
-    "R2L",
-    "U2R"
-  ],
   "confusion_matrix": [
     [
-      9186,
-      0,
-      0,
-      0,
-      0
-    ],
-    [
-      3,
       13459,
+      3,
       4,
       1,
       2
     ],
     [
       0,
+      9186,
+      0,
+      0,
+      0
+    ],
+    [
       9,
+      0,
       2320,
       0,
       0
     ],
     [
-      0,
       4,
+      0,
       0,
       195,
       0
     ],
     [
-      0,
       1,
+      0,
       0,
       0,
       9
@@ -154,5 +155,111 @@
       "feature": "dst_host_diff_srv_rate",
       "importance": 0.03558
     }
-  ]
+  ],
+  "independent_test": {
+    "source": "data/KDDTest.txt",
+    "records": 22541,
+    "models": [
+      {
+        "algorithm": "Decision Tree",
+        "accuracy": 0.726898,
+        "precision": 0.702359,
+        "recall": 0.726898,
+        "f1_score": 0.683973,
+        "false_positive_rate": 0.031717
+      },
+      {
+        "algorithm": "Random Forest",
+        "accuracy": 0.746906,
+        "precision": 0.782578,
+        "recall": 0.746906,
+        "f1_score": 0.69983,
+        "false_positive_rate": 0.027701
+      },
+      {
+        "algorithm": "XGBoost",
+        "accuracy": 0.764341,
+        "precision": 0.819433,
+        "recall": 0.764341,
+        "f1_score": 0.722734,
+        "false_positive_rate": 0.029451
+      }
+    ],
+    "labels": [
+      "Normal",
+      "DoS",
+      "Probe",
+      "R2L",
+      "U2R"
+    ],
+    "random_forest_per_class": {
+      "Normal": {
+        "precision": 0.6449,
+        "recall": 0.9723,
+        "f1_score": 0.7755,
+        "support": 9711
+      },
+      "DoS": {
+        "precision": 0.9608,
+        "recall": 0.7688,
+        "f1_score": 0.8541,
+        "support": 7460
+      },
+      "Probe": {
+        "precision": 0.8617,
+        "recall": 0.6778,
+        "f1_score": 0.7588,
+        "support": 2418
+      },
+      "R2L": {
+        "precision": 0.7222,
+        "recall": 0.0045,
+        "f1_score": 0.009,
+        "support": 2885
+      },
+      "U2R": {
+        "precision": 0.6364,
+        "recall": 0.1045,
+        "f1_score": 0.1795,
+        "support": 67
+      }
+    },
+    "confusion_matrix": [
+      [
+        9442,
+        71,
+        196,
+        0,
+        2
+      ],
+      [
+        1676,
+        5735,
+        49,
+        0,
+        0
+      ],
+      [
+        616,
+        163,
+        1639,
+        0,
+        0
+      ],
+      [
+        2852,
+        0,
+        18,
+        13,
+        2
+      ],
+      [
+        55,
+        0,
+        0,
+        5,
+        7
+      ]
+    ]
+  }
 }
