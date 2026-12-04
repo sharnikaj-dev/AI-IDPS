@@ -148,7 +148,10 @@ def _comparison_chart(ax, model_results, title):
 def save_charts(class_counts, model_results, independent_results, cm, rf_model, feature_names):
     """Generate the evaluation PNG charts used by the Model Performance page."""
     os.makedirs(CHARTS_DIR, exist_ok=True)
-    plt.style.use("dark_background")
+    plt.style.use("default")
+    fig_bg = "#fafbff"
+    ax_bg = "#ffffff"
+    text_color = "#1e293b"
 
     # 1. Class distribution of the cleaned training file
     fig, ax = plt.subplots(figsize=(8, 4.8))
@@ -169,14 +172,14 @@ def save_charts(class_counts, model_results, independent_results, cm, rf_model, 
             fontsize=9,
         )
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "class_distribution.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "class_distribution.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 2. Holdout model comparison
     fig, ax = plt.subplots(figsize=(8, 4.8))
     _comparison_chart(ax, model_results, "Model Comparison - Holdout Split")
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "model_comparison.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "model_comparison.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 3. Independent NSL-KDD test-set comparison
@@ -217,7 +220,7 @@ def save_charts(class_counts, model_results, independent_results, cm, rf_model, 
                 fontweight="bold",
             )
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "confusion_matrix.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "confusion_matrix.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
     # 5. Top 10 Random Forest features (descending importance)
@@ -239,7 +242,7 @@ def save_charts(class_counts, model_results, independent_results, cm, rf_model, 
             fontsize=8.5,
         )
     plt.tight_layout()
-    plt.savefig(os.path.join(CHARTS_DIR, "feature_importance.png"), dpi=140, facecolor="#0f172a")
+    plt.savefig(os.path.join(CHARTS_DIR, "feature_importance.png"), dpi=140, facecolor=fig_bg)
     plt.close(fig)
 
 

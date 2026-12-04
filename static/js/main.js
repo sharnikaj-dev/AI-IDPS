@@ -214,16 +214,16 @@
           {
             label: "Normal",
             data: [],
-            borderColor: "#22c55e",
-            backgroundColor: "rgba(34, 197, 94, 0.15)",
+            borderColor: "#16a34a",
+            backgroundColor: "rgba(134, 239, 172, 0.35)",
             tension: 0.3,
             fill: true,
           },
           {
             label: "Attack",
             data: [],
-            borderColor: "#ef4444",
-            backgroundColor: "rgba(239, 68, 68, 0.18)",
+            borderColor: "#e11d48",
+            backgroundColor: "rgba(253, 164, 175, 0.38)",
             tension: 0.3,
             fill: true,
           },
@@ -232,7 +232,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        plugins: { legend: { labels: { color: "#334155" } } },
         scales: {
           x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
           y: {
@@ -252,7 +252,9 @@
           {
             label: "Detected Threats",
             data: [0, 0, 0, 0],
-            backgroundColor: ["#ef4444", "#f59e0b", "#38bdf8", "#a855f7"],
+            backgroundColor: ["#fda4af", "#fcd34d", "#93c5fd", "#d8b4fe"],
+            borderColor: ["#e11d48", "#d97706", "#2563eb", "#9333ea"],
+            borderWidth: 1,
             borderRadius: 6,
           },
         ],
